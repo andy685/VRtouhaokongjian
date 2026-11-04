@@ -1,0 +1,13 @@
+Scene revision: balanced monitor size and shallow depth of field
+Tool: built-in image_gen, image editing mode.
+Original assets retained; real UI screenshots are overlaid in index.html.
+
+Cashier final asset: alpha-space-cashier-balanced-v2.png
+Final edit target: exec-c1ed7432-4758-4876-a299-63cc7f536012.png
+Final prompt:
+Use case: precise-object-edit. Edit target: supplied photograph. The monitor is currently TOO SMALL. Enlarge ONLY the monitor with its bezel and stand by about 1.45 times, keeping its center near x=65%, y=47%. Precise target on this 1672x941 canvas: inner screen should be approximately 700 pixels wide, 405 pixels high, with top-left near (730,225) and bottom-right near (1430,630). These are approximate composition targets, never draw any coordinate text or guidelines. This is a medium-large prominent hero subject occupying 42% of canvas WIDTH, NOT a tiny distant monitor. Keep stand on counter. Keep all the beautiful existing STRONG blur everywhere outside the monitor including printer and scanner. Keep the clear left 35% of image for headline. No other change. Front-facing level display. Maintain full-bleed exact 16:9 aspect and photographic setting.
+
+Operations final asset: alpha-space-office-balanced-v2.png
+Final edit target: exec-878116a8-e2c1-4c72-9ffe-0a55da257dcf.png
+Final prompt:
+Use case: precise-object-edit. Edit target: supplied photograph. The monitor is slightly TOO SMALL for the website's key product scene. Enlarge ONLY the monitor with bezel and stand by about 1.25 times. Precise target on this 1672x941 canvas: inner screen approximately 740 pixels wide, 425 pixels high with top-left near (635,205) and bottom-right near (1375,630). Approximate composition targets, never draw coordinates or text. It should be a prominent medium-large focal monitor occupying about 44% of canvas WIDTH, with breathing room, not a small distant screen. Preserve current strong creamy blur in ALL surrounding objects, plants, mug, keyboard, foreground hand and desk, keep warm office and blue background lighting exactly the same. Front-facing straight level display. Maintain full-bleed exact 16:9 aspect. No extra text or objects.

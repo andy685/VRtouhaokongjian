@@ -1,5 +1,5 @@
 <template>
-  <div class="sale-view">
+  <div class="sale-view" :class="{ 'showcase-view': showcaseMode }">
     <section class="sale-left" aria-label="销售项目">
       <!-- 未选择会员 → 简洁条 -->
       <div v-if="!selectedMember" class="member-strip">
@@ -887,7 +887,36 @@ const products = ref([
   ]}
 ])
 
-const cartItems = ref([])
+const showcaseMode = route.query.showcase === '1'
+const showcaseGames = [["Beat Saber", "beat-saber", "节奏光剑"], ["Half-Life: Alyx", "half-life-alyx", "半衰期：爱莉克斯"], ["SUPERHOT VR", "superhot-vr", "燥热VR"], ["Arizona Sunshine", "arizona-sunshine", "亚利桑那阳光"], ["Walkabout Mini Golf", "walkabout-mini-golf", "迷你高尔夫"], ["Pistol Whip", "pistol-whip", "节奏枪神"]]
+if (showcaseMode) {
+  allDevices.value = [{id:'demo-pcvr',name:'PC VR头显（体验区01）'}]
+  products.value.filter(p => p.category === 'single').forEach((product, index) => {
+    const [name, cover, subtitle] = showcaseGames[index]
+    product.name = subtitle
+    product.devices = ['demo-pcvr']
+    product.cover = `${BASE_URL}showcase-games/${cover}.jpg`
+    product.desc = `${name} · 展示示例`
+    product.price = [48, 68, 38, 58, 38, 48][index]
+    product.detail = [{label:'游戏名称',value:subtitle},{label:'展示说明',value:'热门游戏视觉示例，非授权上架声明'}]
+  })
+  const additionalGames = [
+    ['骨骼工坊', 'boneworks', 58],
+    ['剑与魔法', 'blade-and-sorcery', 48],
+    ['上古卷轴5：天际VR', 'skyrim-vr', 68],
+    ['巴甫洛夫VR', 'pavlov-vr', 48],
+  ]
+  additionalGames.forEach(([name, cover, price], index) => {
+    products.value.push({...products.value[0], id: 101 + index, name, price,
+      consumptionSortOrder: 7 + index,
+      cover: `${BASE_URL}showcase-games/${cover}.jpg`,
+      desc: 'VR游戏展示示例',
+      detail: [{label:'游戏名称',value:name},{label:'展示说明',value:'视觉示例，非授权上架声明'}],
+    })
+  })
+
+}
+const cartItems = ref(showcaseMode ? products.value.filter(p => p.category === 'single').slice(0,3).map((p,index) => ({...p,quantity:index === 0 ? 2 : 1})) : [])
 const isRechargeTab = computed(() => activeTab.value === 'recharge')
 
 const filteredProducts = computed(() => {
@@ -2895,5 +2924,10 @@ const handleDeductionConfirm = (payload) => {
   opacity: 0;
   transform: translateX(-8px) scale(0.98);
 }
+
+/* 官网截图展示更多内容，日常销售布局保持原有设置。 */
+.showcase-view .product-card { min-height:118px; padding:10px; gap:10px; }
+.showcase-view .product-thumb { width:66px; height:88px; flex-basis:66px; }
+@media(min-width:1600px) { .showcase-view .product-grid { grid-template-columns:repeat(2,minmax(260px,1fr)); } .showcase-view .product-card { min-height:145px; } .showcase-view .product-thumb {width:84px;height:112px;flex-basis:84px;} }
 </style>
 

@@ -1,0 +1,6 @@
+Tool: built-in image_gen, compositing mode.
+Final asset: alpha-space-ai-voice-guide-v1.png
+Reference 1: alpha-space-kiosk-saber.jpg — physical kiosk shape and brand.
+Reference 2: admin-dashboard/src/assets/login-hero-poster.jpg — existing robot appearance only.
+Prompt: Create a realistic full-bleed 16:9 VR venue photograph. Preserve the recognizable blue and white polygonal kiosk with cyan edges and purple accents. Place the complete kiosk on the right, with calm dark space on the left for website copy. Show the friendly white, blue and violet robot guide 派托 strictly INSIDE its portrait screen, in a welcoming pose without weapons. Add a cyan voice waveform and the labels 派托 and 按住说话 to the screen. A softly defocused customer at far right is conversing with the kiosk. Keep the cabinet and its screen sharp, with clear shallow-depth-of-field blur on all surroundings, visitor and floor details. No explosions, no hologram outside the screen, no watermarks or added surrounding text.
+Website copy and dialogue are HTML, not part of the generated photograph. The section presents a voice-interaction scenario; it does not access the website visitor's microphone.

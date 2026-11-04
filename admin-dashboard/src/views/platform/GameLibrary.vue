@@ -3,7 +3,7 @@
     <div class="page-header">
       <div>
         <h1>游戏库</h1>
-        <p class="header-desc">管理平台所有VR游戏内容</p>
+        <p class="header-desc">{{ showcaseMode ? '游戏内容、版本与门店分发统一管理' : '管理平台所有VR游戏内容' }}</p>
       </div>
       <n-space>
         <n-input v-model:value="searchText" placeholder="搜索游戏名称..." size="small" style="width: 200px;">
@@ -30,7 +30,7 @@
         </div>
         <div class="stat-content">
           <span class="label">游戏总数</span>
-          <span class="value">48</span>
+          <span class="value">{{ showcaseMode ? 186 : 48 }}</span>
         </div>
       </div>
       <div class="stat-card">
@@ -39,7 +39,7 @@
         </div>
         <div class="stat-content">
           <span class="label">已上线</span>
-          <span class="value">42</span>
+          <span class="value">{{ showcaseMode ? 172 : 42 }}</span>
         </div>
       </div>
       <div class="stat-card">
@@ -48,7 +48,7 @@
         </div>
         <div class="stat-content">
           <span class="label">草稿</span>
-          <span class="value muted">3</span>
+          <span class="value muted">{{ showcaseMode ? 8 : 3 }}</span>
         </div>
       </div>
       <div class="stat-card">
@@ -57,7 +57,7 @@
         </div>
         <div class="stat-content">
           <span class="label">累计体验</span>
-          <span class="value">2.8M</span>
+          <span class="value">{{ showcaseMode ? '386,240' : '2.8M' }}</span>
         </div>
       </div>
     </div>
@@ -66,7 +66,7 @@
     <div class="game-grid">
       <div v-for="game in filteredGames" :key="game.id" class="game-item" :class="{ disabled: game.status === 'offline' }">
         <div class="game-thumb" :style="{ background: game.gradient }">
-          <span class="game-icon">{{ game.icon }}</span>
+          <img v-if="showcaseMode" :src="showcaseCover(game.id)" :alt="game.name" style="width:100%;height:100%;object-fit:cover" /><span v-else class="game-icon">{{ game.icon }}</span>
           <div class="game-badge" :class="game.status">{{ game.statusText }}</div>
         </div>
         <div class="game-item-main">
@@ -153,6 +153,17 @@ const games = ref([
   { id: 7, name: '音乐节VR', icon: '🎵', duration: 25, playCount: '5.4k', playCountNum: 5400, rating: 4.4, sortOrder: 7, recommended: false, gradient: 'linear-gradient(135deg, #ff9a9e, #fecfef)', status: 'offline', statusText: '已下架', categories: ['rhythm'], tags: ['音乐', '休闲', '放松'], emojis: ['🎵', '🎸', '🥁', '🎤', '🕺', '💃', '🎉', '🎶'], runPlatform: 'allInOne', gameBeanCost: 0, presetPrice: 22, gameType: 'online', payMode: 'single', timeLimitEnabled: false, timeLimitMinutes: 25, cpName: '极境互动科技' },
   { id: 8, name: '太空漫步', icon: '🚀', duration: 18, playCount: '4.2k', playCountNum: 4200, rating: 4.3, sortOrder: 8, recommended: false, gradient: 'linear-gradient(135deg, #0c3483, #a2b6df)', status: 'online', statusText: '已上线', categories: ['scifi'], tags: ['科幻', '探索', '沉浸'], emojis: ['🚀', '🪐', '🌌', '⭐', '👽', '🛸', '🌠', '🌙'], runPlatform: 'allInOne', gameBeanCost: 18, presetPrice: 35, gameType: 'online', payMode: 'multi', timeLimitEnabled: true, timeLimitMinutes: 18, cpName: '闪耀游戏工作室' },
 ])
+
+const showcaseMode = new URLSearchParams(window.location.search).get('showcase') === '1'
+const showcaseGames = [["Beat Saber", "beat-saber", "节奏光剑"], ["Half-Life: Alyx", "half-life-alyx", "半衰期：爱莉克斯"], ["SUPERHOT VR", "superhot-vr", "燥热VR"], ["Arizona Sunshine", "arizona-sunshine", "亚利桑那阳光"], ["Walkabout Mini Golf", "walkabout-mini-golf", "迷你高尔夫"], ["Pistol Whip", "pistol-whip", "节奏枪神"], ["BONEWORKS", "boneworks", "骨骼工坊"], ["Blade and Sorcery", "blade-and-sorcery", "剑与魔法"], ["Skyrim VR", "skyrim-vr", "上古卷轴5：天际VR"], ["Pavlov", "pavlov-vr", "巴甫洛夫VR"]]
+const showcaseCover = (id: number) => `/design/alpha-space-v1/game-covers/${showcaseGames[(id - 1) % showcaseGames.length][1]}.jpg`
+if (showcaseMode) {
+  games.value = showcaseGames.map((_item, index) => ({...games.value[index % games.value.length], id: index + 1,
+    name: showcaseGames[index][2], cpName: '热门游戏展示示例', uploadSource: 'platform', presetPrice: null,
+    status:'online', statusText:'已上线', categories: [['音乐节奏'],['科幻冒险'],['动作射击'],['生存射击'],['休闲运动'],['音乐射击'],['物理冒险'],['动作冒险'],['角色扮演'],['多人射击']][index],
+    rating:[4.9,4.9,4.8,4.7,4.9,4.8][index % 6], gameBeanCost:[20,30,15,25,15,20][index % 6],
+  }))
+}
 
 const dialog = useDialog()
 function deleteGame(game: any) {

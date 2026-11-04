@@ -9,7 +9,7 @@
     <n-button size="small" @click="reset">重置</n-button>
   </n-space>
   <n-button type="primary" size="small" style="margin-bottom:16px" @click="edit()">＋ 录入Pad</n-button>
-  <n-data-table :columns="columns" :data="filtered" :row-key="(p: Pad) => p.id" size="small" striped :bordered="false" :scroll-x="1900" :pagination="{pageSize:10}" />
+  <n-data-table :columns="columns" :data="filtered" :row-key="(p: Pad) => p.id" size="small" striped :bordered="false" :scroll-x="1900" :pagination="{pageSize:showcaseMode ? 16 : 10}" />
   <n-modal v-model:show="showForm" preset="card" :title="form.id ? '编辑Pad' : '录入Pad'" style="width:540px;max-width:95vw">
     <n-form ref="formRef" :model="form" :rules="rules" label-placement="left" label-width="100">
       <n-form-item v-for="f in fields" :key="f.key" :label="f.label" :path="f.key"><n-input v-model:value="form[f.key]" :placeholder="f.placeholder" :type="f.key === 'notes' ? 'textarea' : 'text'" /></n-form-item>
@@ -40,9 +40,27 @@ const fields = [
   {key:'specs',label:'硬件配置',placeholder:'如：8GB / 128GB'}, {key:'osVersion',label:'系统版本',placeholder:'如：Android 14'},
   {key:'macAddress',label:'MAC地址',placeholder:'如：00:1A:2B:3C:4D:5E'}, {key:'notes',label:'备注',placeholder:'补充设备信息'},
 ] as const
-const { pads, savePads } = usePadDevices()
+const showcaseMode = new URLSearchParams(window.location.search).get('showcase') === '1'
+const { pads: savedPads, savePads } = usePadDevices()
+function createShowcasePads(): Pad[] {
+  const merchantNames = Object.keys(props.merchantStoreMap)
+  return Array.from({length:168},(_,index)=>{
+    const merchant=merchantNames[index%merchantNames.length]
+    const shops=props.merchantStoreMap[merchant]
+    const store=shops[Math.floor(index/merchantNames.length)%shops.length]
+    const state=index%21
+    return {id:`showcase-pad-${index+1}`,serialNo:`PAD-${String(index+1).padStart(4,'0')}`,
+      name:`${['前台接待','体验区','包间控制','观影区'][index%4]}Pad ${String(index+1).padStart(2,'0')}`,
+      model:index%2?'小米平板 6':'华为 MatePad 11',sn:`PAD202610${String(index+1).padStart(5,'0')}`,
+      specs:index%2?'8GB / 256GB':'8GB / 128GB',osVersion:index%2?'Android 14':'HarmonyOS 4',
+      macAddress:`02:2A:00:00:00:${(index+1).toString(16).padStart(2,'0').toUpperCase()}`,
+      notes:'',runtimeStatus:state<15?'online':'offline',isFault:state===20,merchant,store,
+      createdAt:'2026-10-27',token:`tk_pad_showcase_${index+1}`,tokenStatus:'active'}
+  })
+}
+const pads=showcaseMode?ref<Pad[]>(createShowcasePads()):savedPads
 function commit(next: Pad[]) {
-  try { savePads(next); return true }
+  try { if(showcaseMode) pads.value=next; else savePads(next); return true }
   catch { message.error('保存失败，请检查浏览器存储空间后重试'); return false }
 }
 

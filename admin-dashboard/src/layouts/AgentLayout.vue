@@ -6,12 +6,7 @@
       <div class="sidebar-header">
         <div class="logo-section">
           <div class="brand-icon">
-            <svg viewBox="0 0 36 36" fill="none">
-              <rect width="36" height="36" rx="8" fill="url(#agentGrad)"/>
-              <path d="M10 18L18 10L26 18L18 26Z" fill="white" opacity="0.9"/>
-              <circle cx="18" cy="18" r="3.5" fill="white"/>
-              <defs><linearGradient id="agentGrad" x1="0" y1="0" x2="36" y2="36"><stop stop-color="#F59E0B"/><stop offset="1" stop-color="#D97706"/></linearGradient></defs>
-            </svg>
+            <img :src="alphaSpaceMark" alt="头号空间" style="width:100%;height:100%;object-fit:contain" />
           </div>
           <transition name="fade">
             <span v-show="!isCollapsed" class="logo-text">头号空间<span class="logo-sub">代理商后台</span></span>
@@ -167,6 +162,7 @@
 </template>
 
 <script setup lang="ts">
+import alphaSpaceMark from '../assets/alpha-space-mark.png'
 import { ref, computed, h } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {

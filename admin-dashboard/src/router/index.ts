@@ -9,12 +9,16 @@ import CPLayout from '../layouts/CPLayout.vue'
 import Login from '../views/Login.vue'
 
 const routes: RouteRecordRaw[] = [
-  // 官网下载页，业务后台路由保持独立
+  // 默认官网入口使用当前新版页面，保留查询参数和栏目锚点。
   {
     path: '/',
     name: 'Home',
     component: () => import('../views/Home.vue'),
-    meta: { title: '头号空间 - 客户端下载' }
+    beforeEnter: (to) => {
+      window.location.replace(`/design/alpha-space-v1/index.html${to.fullPath.slice(1)}`)
+      return false
+    },
+    meta: { title: '头号空间 - VR 门店运营平台' }
   },
   // ===== 登录页面 =====
   {
