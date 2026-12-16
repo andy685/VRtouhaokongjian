@@ -9,6 +9,7 @@
       </div>
     </div>
 
+    <NoticeInboxPanel ref="inbox" role="商家" />
     <div class="message-card">
       <div class="message-tabs">
         <n-tabs v-model:value="activeTab" type="line">
@@ -97,6 +98,8 @@
 </template>
 
 <script setup lang="ts">
+import NoticeInboxPanel from '@/views/platform/NoticeInboxPanel.vue'
+const inbox = ref<InstanceType<typeof NoticeInboxPanel> | null>(null)
 import { ref, computed } from 'vue'
 import { NButton, NTabs, NTabPane, NTag } from 'naive-ui'
 import { msgTagType, msgTagLabel } from '@/constants/noticeTypes'
@@ -139,7 +142,8 @@ function deleteMessage(id: number) {
   }
 }
 
-function markAllRead() {
+function markAllRead() { inbox.value?.readAll()
+
   messages.value.forEach(m => (m.read = true))
 }
 </script>

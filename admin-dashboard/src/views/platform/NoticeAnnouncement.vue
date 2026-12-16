@@ -21,6 +21,7 @@
     </div>
 
     <!-- 公告列表 -->
+    <DeliveryList source="公告" @resume="resume" />
     <div class="content-card">
       <n-data-table
         :columns="columns"
@@ -48,8 +49,21 @@
             <n-checkbox value="agent">代理商</n-checkbox>
             <n-checkbox value="supplier">供应商</n-checkbox>
             <n-checkbox value="shop">店员</n-checkbox>
+            <n-checkbox value="vod">头号空间点播设备</n-checkbox>
           </n-checkbox-group>
         </n-form-item>
+        <template v-if="form.targets.includes('vod')">
+          <n-form-item label="点播设备范围" required>
+            <VodTargets v-model="form.ids" />
+          </n-form-item>
+        </template>
+        <n-form-item label="重要程度">
+          <n-select v-model:value="form.priority" :options="priorities" />
+        </n-form-item>
+        <n-space>
+          <n-form-item label="生效时间"><n-date-picker v-model:value="form.start" type="datetime" clearable placeholder="立即生效" /></n-form-item>
+          <n-form-item label="失效时间"><n-date-picker v-model:value="form.expires" type="datetime" clearable placeholder="长期有效" /></n-form-item>
+        </n-space>
         <n-form-item label="置顶">
           <n-switch v-model:value="form.pinned">
             <template #checked>置顶</template>
@@ -63,8 +77,9 @@
       <template #footer>
         <n-space justify="end">
           <n-button @click="showEditor = false">取消</n-button>
-          <n-button secondary @click="saveDraft">存为草稿</n-button>
-          <n-button type="primary" @click="publish">{{ editId ? '发布' : '立即发布' }}</n-button>
+          <n-button v-if="!editing" secondary @click="saveDraft">存为草稿</n-button>
+          <n-button @click="previewDraft">发布预览</n-button>
+          <n-button type="primary" @click="publish">{{ form.start ? '定时发布' : '立即发布' }}</n-button>
         </n-space>
       </template>
     </n-modal>
@@ -72,9 +87,13 @@
     <!-- 预览弹窗 -->
     <n-modal v-model:show="showPreview" preset="card" title="公告预览" style="width: 600px;" :bordered="false">
       <div class="preview-body">
+        <n-radio-group v-if="previewData" v-model:value="previewTarget">
+          <n-radio v-for="target in previewData.targets" :key="target" :value="target">{{ targetOptions.find(option => option.value === target)?.label || '全部' }}</n-radio>
+        </n-radio-group>
+        <p>{{ previewTarget === 'vod' ? '点播系统 · 通知与公告' : '后台 · 消息中心' }} · {{ previewData?.priority || '普通' }}</p>
         <h2>{{ previewData?.title }}</h2>
         <div class="preview-meta">
-          <n-tag :type="subTypeTagType(previewData?.subType)" size="small">{{ subTypeLabel(previewData?.subType) }}</n-tag>
+          <n-tag :type="subTypeTagType(previewData?.subType ?? 'normal')" size="small">{{ subTypeLabel(previewData?.subType ?? 'normal') }}</n-tag>
           <span>{{ previewData?.author }} · {{ previewData?.createdAt }}</span>
         </div>
         <n-divider />
@@ -85,7 +104,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, h } from 'vue'
+import DeliveryList from './DeliveryList.vue'
+import { NDatePicker } from 'naive-ui'
+import { recordManual, type Delivery } from './noticeDelivery'
+import VodTargets from './VodTargets.vue'
+import { ref, computed, h, watch } from 'vue'
 import { NButton, NIcon, NTag, NSpace, useMessage } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import { CreateOutline, EyeOutline, TrashOutline, PencilOutline, PinOutline } from '@vicons/ionicons5'
@@ -100,25 +123,34 @@ const showPreview = ref(false)
 const editId = ref<number | null>(null)
 
 const targetOptions = [
+  { label: '头号空间点播设备', value: 'vod' },
   { label: '商家', value: 'merchant' },
   { label: '代理商', value: 'agent' },
   { label: '供应商', value: 'supplier' },
   { label: '店员', value: 'shop' },
 ]
 
+const editing = ref('')
+const priorities = ['普通','重要','紧急'].map(value => ({ label:value, value }))
 const form = ref({
+  priority: '普通', start: null as number | null, expires: null as number | null,
   title: '',
   subType: 'normal' as string,
+  ids: [] as string[],
   targets: ['merchant'] as string[],
   pinned: false,
   content: '',
 })
 
 interface NoticeItem {
+  priority?: string
+  start?: number | null
+  expires?: number | null
   id: number
   title: string
   category: string    // 消息中心一级分类，公告统一为 'announcement'
   subType: string     // 公告子类型：normal / urgent / maintain
+  ids?: string[]
   targets: string[]
   pinned: boolean
   author: string
@@ -135,8 +167,16 @@ const noticeList = ref<NoticeItem[]>([
   { id: 4, title: '五一假期活动安排公告', category: 'announcement', subType: 'normal', targets: ['all'], pinned: false, author: '运营组', createdAt: '2026-04-20', status: 'draft', content: '五一期间各门店活动安排及促销方案...', reads: 0 },
 ])
 
+const draftKey = 'vr-announcement-drafts-v1'
+const savedDrafts: NoticeItem[] = JSON.parse(localStorage.getItem(draftKey) || '[]')
+noticeList.value.unshift(...savedDrafts)
+watch(noticeList, list => {
+  localStorage.setItem(draftKey, JSON.stringify(list.filter(item => item.status === 'draft' && item.id >= 100)))
+}, { deep:true })
 const previewData = ref<NoticeItem | null>(null)
 
+const previewTarget = ref('')
+watch(previewData, item => { previewTarget.value = item?.targets[0] || '' })
 const filteredData = computed(() => {
   let list = noticeList.value
   if (searchKey.value) {
@@ -144,7 +184,7 @@ const filteredData = computed(() => {
     list = list.filter(n => n.title.toLowerCase().includes(kw))
   }
   if (statusFilter.value) list = list.filter(n => n.status === statusFilter.value)
-  if (targetFilter.value) list = list.filter(n => n.targets.includes(targetFilter.value))
+  if (targetFilter.value) list = list.filter(n => n.targets.includes(targetFilter.value ?? ''))
   return list
 })
 
@@ -169,7 +209,12 @@ const columns: DataTableColumns<NoticeItem> = [
     title: '公告子类型', key: 'subType', width: 100,
     render(row) { return h(NTag, { size: 'small', type: subTypeTagType(row.subType), bordered: false }, () => subTypeLabel(row.subType)) }
   },
-  { title: '目标', key: 'targets', width: 120, ellipsis: true },
+  { title: '目标', key: 'targets', width: 190, ellipsis: { tooltip: true },
+    render: row => row.targets.map(key => {
+      if (key === 'vod') return '头号空间点播设备 · ' + row.ids?.join('、')
+      return targetOptions.find(option => option.value === key)?.label || '全部'
+    }).join('、')
+  },
   {
     title: '状态', key: 'status', width: 80,
     render(row) { return h(NTag, { size: 'small', type: row.status === 'published' ? 'success' : 'default', bordered: false }, () => row.status === 'published' ? '已发布' : '草稿') }
@@ -181,33 +226,46 @@ const columns: DataTableColumns<NoticeItem> = [
     render(row) {
       const btns: any[] = []
       // 预览 - 所有状态都有
-      btns.push(h(NButton, { text: '', size: 'small', type: 'primary', onClick: () => { previewData.value = row; showPreview.value = true } }, () => [h(NIcon, { component: EyeOutline }), ' 预览']))
+      btns.push(h(NButton, { text: true, size: 'small', type: 'primary', onClick: () => { previewData.value = row; showPreview.value = true } }, () => [h(NIcon, { component: EyeOutline }), ' 预览']))
       if (row.status === 'draft') {
         // 草稿：编辑 + 发布 + 删除
-        btns.push(h(NButton, { text: '', size: 'small', type: 'warning', onClick: () => openEditor(row) }, () => [h(NIcon, { component: PencilOutline })]))
-        btns.push(h(NButton, { text: '', size: 'small', type: 'success', onClick: () => publishDraft(row) }, () => '发布'))
-        btns.push(h(NButton, { text: '', size: 'small', type: 'error', onClick: () => deleteNotice(row) }, () => [h(NIcon, { component: TrashOutline })]))
+        btns.push(h(NButton, { text: true, size: 'small', type: 'warning', onClick: () => openEditor(row) }, () => [h(NIcon, { component: PencilOutline })]))
+        btns.push(h(NButton, { text: true, size: 'small', type: 'success', onClick: () => publishDraft(row) }, () => '发布'))
+        btns.push(h(NButton, { text: true, size: 'small', type: 'error', onClick: () => deleteNotice(row) }, () => [h(NIcon, { component: TrashOutline })]))
       } else {
         // 已发布：取消置顶 + 删除
         if (row.pinned) {
-          btns.push(h(NButton, { text: '', size: 'small', type: 'warning', onClick: () => unpinNotice(row) }, () => '取消置顶'))
+          btns.push(h(NButton, { text: true, size: 'small', type: 'warning', onClick: () => unpinNotice(row) }, () => '取消置顶'))
         }
-        btns.push(h(NButton, { text: '', size: 'small', type: 'error', onClick: () => deleteNotice(row) }, () => [h(NIcon, { component: TrashOutline })]))
+        btns.push(h(NButton, { text: true, size: 'small', type: 'error', onClick: () => deleteNotice(row) }, () => [h(NIcon, { component: TrashOutline })]))
       }
       return h(NSpace, null, () => btns)
     }
   },
 ]
 
-let nextId = 100
+let nextId = Math.max(99, ...noticeList.value.map(item => item.id)) + 1
+
+function resume(row: Delivery) {
+  openEditor()
+  editing.value = row.id
+  const { title, subType, ids, targets, pinned, content, start, expires, priority } = row.form as typeof form.value
+  form.value = { title, subType, ids, targets, pinned, content, start, expires, priority }
+}
+
+function previewDraft() {
+  previewData.value = { ...form.value, id:0, category:'announcement', status:'draft', author:'当前用户', createdAt:'发布预览', reads:0 }
+  showPreview.value = true
+}
 
 function openEditor(data?: NoticeItem) {
+  editing.value = ''
   if (data) {
     editId.value = data.id
-    form.value = { title: data.title, subType: data.subType, targets: [...data.targets], pinned: data.pinned, content: data.content }
+    form.value = { priority:data.priority || '普通', start:data.start || null, expires:data.expires || null, title: data.title, subType: data.subType, ids: [...(data.ids || [])], targets: [...data.targets], pinned: data.pinned, content: data.content }
   } else {
     editId.value = null
-    form.value = { title: '', subType: 'normal', targets: ['merchant'], pinned: false, content: '' }
+    form.value = { priority:'普通', start:null, expires:null, title: '', subType: 'normal', ids: [] as string[], targets: ['merchant'], pinned: false, content: '' }
   }
   showEditor.value = true
 }
@@ -215,14 +273,20 @@ function openEditor(data?: NoticeItem) {
 function handleFilter() {}
 
 function saveDraft() {
+  if (!form.value.targets.length) return message.warning('请选择目标对象')
+  if (form.value.targets.includes('vod') && !form.value.ids.length) {
+    return message.warning('请勾选点播设备')
+  }
   if (!form.value.title.trim()) { message.warning('请输入公告标题'); return }
 
   if (editId.value) {
     // 更新已有草稿
     const item = noticeList.value.find(n => n.id === editId.value)
     if (item) {
+      Object.assign(item, form.value)
       item.title = form.value.title
       item.subType = form.value.subType
+      item.ids = form.value.ids
       item.targets = [...form.value.targets]
       item.pinned = form.value.pinned
       item.content = form.value.content
@@ -231,12 +295,14 @@ function saveDraft() {
   } else {
     // 新建草稿
     noticeList.value.unshift({
+      ...form.value,
       id: nextId++,
       title: form.value.title,
       category: 'announcement',
       subType: form.value.subType,
+      ids: [...form.value.ids],
       targets: [...form.value.targets],
-      pinned: false,
+      pinned: form.value.pinned,
       author: '当前用户',
       createdAt: new Date().toISOString().slice(0, 10),
       status: 'draft',
@@ -248,44 +314,41 @@ function saveDraft() {
   showEditor.value = false
 }
 
+function logAnnouncement(item: Pick<NoticeItem, 'title' | 'content' | 'targets' | 'ids' | 'priority' | 'start' | 'expires'>, taskId = '') {
+  const targets = item.targets.flatMap(key => key === 'vod' ? item.ids || [] :
+    [targetOptions.find(option => option.value === key)?.label || '全部'])
+  try {
+    if (!item.content.trim() || !targets.length || (item.start && item.start <= Date.now()) ||
+      (item.expires && item.expires <= (item.start || Date.now()))) {
+      message.warning('请检查正文、接收范围及生效时间，失效时间须晚于生效时间')
+      return false
+    }
+    recordManual('公告', item.title, item.content, targets, '公告', item.start || 0,
+      { priority:item.priority || '普通', expires:item.expires || 0, form:{ ...item } }, taskId)
+    return true
+  } catch {
+    message.error('无法保存公告发送记录')
+    return false
+  }
+}
+
 function publish() {
+  if (!form.value.targets.length) return message.warning('请选择目标对象')
+  if (form.value.targets.includes('vod') && !form.value.ids.length) {
+    return message.warning('请勾选点播设备')
+  }
   if (!form.value.title.trim()) { message.warning('请输入公告标题'); return }
   if (!form.value.content.trim()) { message.warning('请输入正文内容'); return }
 
-  if (editId.value) {
-    const item = noticeList.value.find(n => n.id === editId.value)
-    if (item) {
-      item.title = form.value.title
-      item.subType = form.value.subType
-      item.targets = [...form.value.targets]
-      item.pinned = form.value.pinned
-      item.content = form.value.content
-      item.status = 'published'
-      item.createdAt = new Date().toISOString().slice(0, 10)
-    }
-    message.success('发布成功')
-  } else {
-    noticeList.value.unshift({
-      id: nextId++,
-      title: form.value.title,
-      category: 'announcement',
-      subType: form.value.subType,
-      targets: [...form.value.targets],
-      pinned: form.value.pinned,
-      author: '当前用户',
-      createdAt: new Date().toISOString().slice(0, 10),
-      status: 'published',
-      content: form.value.content,
-      reads: 0,
-    })
-    message.success('发布成功')
-  }
+  if (!logAnnouncement(form.value, editing.value)) return
+  if (editId.value) deleteNotice(editId.value, true)
+  message.success(form.value.start ? '已登记定时公告' : '公告已发布至本地原型')
   showEditor.value = false
 }
 
 function publishDraft(row: NoticeItem) {
-  row.status = 'published'
-  row.createdAt = new Date().toISOString().slice(0, 10)
+  if (!logAnnouncement(row)) return
+  deleteNotice(row.id, true)
   message.success('草稿已发布')
 }
 
@@ -294,8 +357,9 @@ function unpinNotice(row: NoticeItem) {
   message.success('已取消置顶')
 }
 
-function deleteNotice(row: NoticeItem) {
-  noticeList.value = noticeList.value.filter(n => n.id !== row.id)
+function deleteNotice(row: NoticeItem | number, silent = false) {
+  noticeList.value = noticeList.value.filter(n => n.id !== (typeof row === 'number' ? row : row.id))
+  if (silent) return
   message.success('已删除')
 }
 

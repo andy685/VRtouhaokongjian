@@ -9,6 +9,7 @@
       </n-space>
     </div>
 
+    <NoticeInboxPanel ref="inbox" role="平台" />
     <!-- Tab 分类 -->
     <div class="notice-card">
       <n-tabs v-model:value="activeTab" type="line" animated>
@@ -31,7 +32,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, nextTick, onMounted } from 'vue'
+import NoticeInboxPanel from '@/views/platform/NoticeInboxPanel.vue'
+const inbox = ref<InstanceType<typeof NoticeInboxPanel> | null>(null)
+import { ref, computed, nextTick, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { NButton, NTabs, NTabPane, useMessage } from 'naive-ui'
 import NoticeList from './_components/NoticeList.vue'
@@ -174,7 +177,8 @@ function markAsRead(id: number) {
   const item = noticeList.value.find(n => n.id === id)
   if (item) item.read = true
 }
-function markAllRead() {
+function markAllRead() { inbox.value?.readAll()
+
   noticeList.value.forEach(n => n.read = true)
   message.success('已全部标记为已读')
 }

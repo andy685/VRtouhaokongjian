@@ -116,6 +116,9 @@ const routes: RouteRecordRaw[] = [
       // ------- 平台通知系统 -------
       { path: 'notice/announcement', name: 'NoticeAnnouncement', component: () => import('../views/platform/NoticeAnnouncement.vue'), meta: { title: '公告管理' } },
       { path: 'notice/push', name: 'NoticePush', component: () => import('../views/platform/NoticePush.vue'), meta: { title: '消息推送' } },
+      { path: 'notice/automation', name: 'NoticeAutomation', component: () => import('../views/platform/NoticeAutomation.vue'), meta: { title: '自动消息配置' } },
+      { path: 'notice/device', name: 'DeviceNoticePreview', component: () => import('../views/platform/NoticeInboxPanel.vue'), meta: { title: '点播设备收件预览' } },
+      { path: 'notice/records', name: 'NoticeRecords', component: () => import('../views/platform/NoticeRecords.vue'), meta: { title: '自动消息记录' } },
       { path: 'notice/inbox', name: 'SystemNoticeInbox', component: () => import('../views/platform/SystemNoticeInbox.vue'), meta: { title: '系统通知' } },
       // 反馈
       { path: 'feedback-summary', name: 'PlatformFeedbackSummary', component: () => import('../views/platform/FeedbackSummary.vue'), meta: { title: '反馈汇总' } },

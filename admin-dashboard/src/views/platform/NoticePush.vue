@@ -13,6 +13,7 @@
     </div>
 
     <!-- 消息列表 -->
+    <DeliveryList source="人工消息" @resume="resume" />
     <div class="content-card">
       <div class="filter-bar">
         <n-input v-model:value="searchKey" placeholder="搜索消息内容..." clearable style="width: 240px;" />
@@ -34,7 +35,7 @@
     <n-modal v-model:show="showSendModal" preset="card" title="发送新消息" style="width: 680px;" :bordered="false">
       <n-form label-placement="top" style="margin-top: 16px;">
         <!-- 推送渠道 -->
-        <n-form-item label="推送渠道">
+        <n-form-item v-if="form.targetType !== 'vod'" label="推送渠道">
           <n-checkbox-group v-model:value="form.channels">
             <n-checkbox value="site">站内消息</n-checkbox>
             <n-checkbox value="sms">短信通知</n-checkbox>
@@ -51,9 +52,15 @@
           <n-radio-group v-model:value="form.targetType" @update-value="onTargetTypeChange">
             <n-radio value="role">按角色筛选</n-radio>
             <n-radio value="custom">指定对象</n-radio>
+            <n-radio value="vod">头号空间点播设备</n-radio>
           </n-radio-group>
         </n-form-item>
 
+        <template v-if="form.targetType === 'vod'">
+          <n-form-item label="点播设备范围" required>
+            <VodTargets v-model="form.ids" />
+          </n-form-item>
+        </template>
         <!-- 按角色 -->
         <n-form-item v-if="form.targetType === 'role'" label="选择角色">
           <n-select v-model:value="form.roles" multiple :options="roleOptions" placeholder="请选择目标角色" />
@@ -135,6 +142,10 @@
           <n-input v-model:value="form.content" type="textarea" :rows="6" placeholder="请输入消息正文" maxlength="500" show-count />
         </n-form-item>
 
+        <n-form-item label="消息失效时间">
+          <n-date-picker v-model:value="expires" type="datetime" clearable placeholder="长期有效" />
+        </n-form-item>
+        <p>发送范围 · 已选 {{ recipientNames.length }} 个目标（角色按组统计）</p>
         <!-- 定时发送 -->
         <n-form-item label="定时发送">
           <n-switch v-model:value="form.scheduled">
@@ -147,7 +158,7 @@
       <template #footer>
         <n-space justify="end">
           <n-button @click="showSendModal = false">取消</n-button>
-          <n-button type="primary" @click="handleSend">立即发送</n-button>
+          <n-button type="primary" @click="handleSend">{{ editing ? '保存修改' : form.scheduled ? '定时发送' : '立即发送' }}</n-button>
         </n-space>
       </template>
     </n-modal>
@@ -184,6 +195,10 @@
 </template>
 
 <script setup lang="ts">
+import DeliveryList from './DeliveryList.vue'
+import { NDatePicker } from 'naive-ui'
+import { recordManual, type Delivery } from './noticeDelivery'
+import VodTargets from './VodTargets.vue'
 import { ref, computed, h } from 'vue'
 import { NButton, NIcon, NTag, NSpace, useMessage } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
@@ -212,6 +227,7 @@ const statusOpts = [
 // ========== 发送弹窗表单 ==========
 const showSendModal = ref(false)
 const form = ref({
+  ids: [] as string[],
   channels: ['site'] as string[],
   category: null as string | null,
   targetType: 'role',
@@ -321,8 +337,23 @@ function onCustomTypeChange() {
   form.value.selectedShops = []
   form.value.selectedPersons = []
 }
+const editing = ref('')
+const expires = ref<number | null>(null)
+function resume(row: Delivery, edit: boolean) {
+  openEditor()
+  Object.assign(form.value, JSON.parse(JSON.stringify(row.form)))
+  if (edit) {
+    editing.value = row.id
+    expires.value = row.expires || null
+  } else {
+    form.value.scheduled = false
+    form.value.sendAt = null
+  }
+}
 function openEditor() {
-  form.value = { channels: ['site'], category: null, targetType: 'role', roles: [], customType: 'merchant', selectedMerchants: [], selectedAgents: [], selectedShops: [], selectedPersons: [], title: '', content: '', scheduled: false, sendAt: null }
+  editing.value = ''
+  expires.value = null
+  form.value = { ids: [] as string[], channels: ['site'], category: null, targetType: 'role', roles: [], customType: 'merchant', selectedMerchants: [], selectedAgents: [], selectedShops: [], selectedPersons: [], title: '', content: '', scheduled: false, sendAt: null }
   showSendModal.value = true
 }
 
@@ -375,7 +406,7 @@ const filteredMessages = computed(() => {
     list = list.filter(m => m.title.toLowerCase().includes(kw) || m.content.toLowerCase().includes(kw))
   }
   if (categoryFilter.value) list = list.filter(m => m.category === categoryFilter.value)
-  if (channelFilter.value) list = list.filter(m => m.channels.includes(channelFilter.value))
+  if (channelFilter.value) list = list.filter(m => m.channels.includes(channelFilter.value ?? ''))
   if (statusFlt.value) list = list.filter(m => m.status === statusFlt.value)
   return list
 })
@@ -406,15 +437,15 @@ const columns: DataTableColumns<MsgItem> = [
     title: '操作', key: 'actions', width: 170,
     render(row) {
       return h(NSpace, null, () => [
-        h(NButton, { text: '', size: 'small', type: 'primary', onClick: () => showMsgDetail(row) }, () => [h(NIcon, { component: EyeOutline }), ' 详情']),
-        row.status === 'failed' ? h(NButton, { text: '', size: 'small', type: 'warning' }, () => [h(NIcon, { component: RefreshOutline }), ' 重试']) : null,
-        h(NButton, { text: '', size: 'small', type: 'error' }, () => [h(NIcon, { component: TrashOutline })]),
+        h(NButton, { text: true, size: 'small', type: 'primary', onClick: () => showMsgDetail(row) }, () => [h(NIcon, { component: EyeOutline }), ' 详情']),
+        row.status === 'failed' ? h(NButton, { text: true, size: 'small', type: 'warning' }, () => [h(NIcon, { component: RefreshOutline }), ' 重试']) : null,
+        h(NButton, { text: true, size: 'small', type: 'error' }, () => [h(NIcon, { component: TrashOutline })]),
       ])
     }
   },
 ]
 const targetMap: Record<string, string> = { all: '全部', merchant_admin: '商家管理', merchant_staff: '店员', agent_admin: '代理商管理', supplier: '供应商', platform_ops: '平台运营', custom: '指定' }
-function targetLabel(v: string) { return targetMap[v] || v }
+function targetLabel(v: string) { return v === 'vod' ? '头号空间点播设备' : targetMap[v] || v }
 const statusMap: Record<string, {label: string; type: 'success'|'error'|'warning'}> = {
   sent: { label: '已发送', type: 'success' },
   failed: { label: '失败', type: 'error' },
@@ -423,10 +454,42 @@ const statusMap: Record<string, {label: string; type: 'success'|'error'|'warning
 
 // ========== 通用 ==========
 function handleFilter() {}
+const recipientNames = computed(() => {
+  const { ids, targetType, customType } = form.value
+  const device = targetType === 'vod'
+  const custom: Record<string, [OptionItem[], number[]]> = {
+    merchant: [allMerchants.value, form.value.selectedMerchants],
+    shop: [allShops.value, form.value.selectedShops],
+    agent: [allAgents.value, form.value.selectedAgents],
+    person: [allPersons.value, form.value.selectedPersons],
+  }
+  const [options, chosen] = custom[customType]
+  return device ? ids : targetType === 'role'
+    ? form.value.roles.map(targetLabel)
+    : options.filter(item => chosen.includes(item.value)).map(item => item.label)
+})
 function handleSend() {
   if (!form.value.category) { message.warning('请选择消息分类'); return }
   if (!form.value.title.trim()) { message.warning('请输入消息标题'); return }
-  showSendModal.value = false; message.success('消息发送任务已创建')
+  const { title, content, scheduled, sendAt, targetType, customType } = form.value
+  const device = targetType === 'vod'
+  const targets = recipientNames.value
+  const channels = device ? ['site'] : form.value.channels
+  if (!targets.length) return message.warning('请选择目标对象')
+  if (!channels.length) return message.warning('请选择推送渠道')
+  if (!content.trim()) return message.warning('请输入消息正文')
+  if (scheduled && (!sendAt || sendAt <= Date.now())) return message.warning('请选择未来的发送时间')
+  if (expires.value && expires.value <= ((scheduled && sendAt) || Date.now())) return message.warning('失效时间须晚于发送时间')
+  const audience = targetType === 'custom' ? [customType === 'agent' ? '代理商' : customType === 'person' ? '指定个人' : '商家'] : []
+  try {
+    recordManual('人工消息', title, content, targets,
+      device ? '点播系统' : channels.map(key => key === 'sms' ? '短信' : '站内消息').join('、'),
+      scheduled && sendAt ? sendAt : 0, { expires:expires.value || 0, audience, form:{ ...form.value } }, editing.value)
+  } catch {
+    return message.error('无法保存发送记录')
+  }
+  showSendModal.value = false
+  message.info('已保存到本地发送明细')
 }
 const rowKey = (row: any) => row.id
 </script>

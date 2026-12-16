@@ -92,6 +92,7 @@
 </template>
 
 <script setup lang="ts">
+import { notifyDiagnostic } from './noticeDelivery'
 import { computed, h, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NButton, NDropdown, NFormItem, NIcon, NInput, NModal, NSelect, NSpace, NTag, useMessage } from 'naive-ui'
@@ -181,7 +182,15 @@ function submitRegenerate() {
   showRegenerate.value = false
   message.success('已记录生成原因并发起新版本任务，生成完成后将显示为最新版本')
 }
-function syncToMerchant() { baseReport.merchantVisible = true; message.success('报告已同步至商户后台') }
+function syncToMerchant() {
+  baseReport.merchantVisible = true
+  message.success('报告已同步至商户后台')
+  try {
+    notifyDiagnostic('platform-' + route.params.id, baseReport.store, baseReport.periodRange, baseReport.version, true)
+  } catch {
+    message.warning('报告已同步，提醒记录保存失败')
+  }
+}
 function exportReport(type: string) { message.success('已开始导出 ' + type + ' 文件') }
 </script>
 

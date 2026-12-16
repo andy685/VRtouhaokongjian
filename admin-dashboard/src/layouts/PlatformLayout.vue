@@ -99,6 +99,7 @@
                 <n-button text size="tiny" type="primary">全部已读</n-button>
               </div>
               <div class="notice-list">
+                <router-link v-for="row in businessUnread" :key="row.id" class="notice-item unread" to="/platform/notice/inbox">{{ row.title }}</router-link>
                 <div v-for="item in noticeList" :key="item.id" class="notice-item" :class="{ unread: !item.read }" @click="handleNoticeClick(item)">
                   <div class="notice-dot" :class="item.type"></div>
                   <div class="notice-body">
@@ -431,6 +432,8 @@ const menuOptions: MenuOption[] = [
     children: [
       { label: '公告管理', key: '/platform/notice/announcement' },
       { label: '消息推送', key: '/platform/notice/push' },
+      { label: '自动消息配置', key: '/platform/notice/automation' },
+      { label: '自动消息记录', key: '/platform/notice/records' },
     ]
   },
   {
@@ -538,7 +541,13 @@ const noticeList = ref<NoticeItem[]>([
   { id: 4, title: '【安全】检测到 3 次异常登录尝试（IP：103.24.*），已拦截', time: '2 小时前', read: true, type: 'error', detailId: 'n-login-anomaly-ip103' },
   { id: 5, title: '【系统】五一假期运维安排公告已发布，请查看', time: '今天 09:00', read: true, type: 'success', detailId: 'n-announce-may1' },
 ])
-const unreadCount = computed(() => noticeList.value.filter(n => !n.read).length)
+import { useDeliveries } from '../views/platform/useDeliveries'
+import { matches, stateOf } from '../views/platform/noticeDelivery'
+const inboxFeed = useDeliveries()
+const businessUnread = computed(() => inboxFeed.rows.value.filter(row =>
+  stateOf(row, inboxFeed.now.value) === '已生效' && row.receipts.some(receipt =>
+    matches(row, receipt, '平台') && ['待接收','已接收'].includes(receipt.status))))
+const unreadCount = computed(() => noticeList.value.filter(n => !n.read).length + businessUnread.value.length)
 
 function handleNoticeClick(item: NoticeItem) {
   router.push({ path: '/platform/notice/inbox', query: { id: item.detailId } })
