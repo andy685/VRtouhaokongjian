@@ -366,9 +366,7 @@ interface MsgItem {
 const msgList = ref<MsgItem[]>([
   { id: 1, title: '系统升级维护通知', content: '计划于5月2日02:00-06:00进行系统升级维护', category: 'announcement', channels: ['site','sms'], targetType: 'all', status: 'sent', sentAt: '2026-04-29 09:00', readRate: 87.5 },
   { id: 2, title: '异常订单模块上线通知', content: '异常订单模块已正式上线，欢迎使用', category: 'announcement', channels: ['site'], targetType: 'merchant_admin', status: 'sent', sentAt: '2026-04-28 15:00', readRate: 62.3 },
-  { id: 3, title: '结算周期变更提醒', content: '结算周期从T+7调整为T+5', category: 'financial', channels: ['sms'], targetType: 'merchant_admin', status: 'failed', sentAt: '2026-04-27 11:00', readRate: 0, failReason: '短信服务商接口超时' },
   { id: 4, title: '五一活动预热', content: '五一假期即将来临，请提前做好门店活动准备', category: 'announcement', channels: ['site','sms'], targetType: 'merchant_staff', status: 'pending', sentAt: '-', readRate: 0 },
-  { id: 5, title: '结算到账通知', content: '深圳福田旗舰店您好，您2026年4月的结算金额 ¥52,380.00 已到账', category: 'financial', channels: ['site'], targetType: 'custom', targetDetail: '深圳福田旗舰店', status: 'sent', sentAt: '2026-04-26 08:30', readRate: 95.1 },
   { id: 6, title: '设备离线告警', content: '设备「VR-03号机」(SN:HKB23001)已离线超过30分钟', category: 'security', channels: ['site','sms'], targetType: 'custom', targetDetail: '深圳福田旗舰店-王小丫', status: 'sent', sentAt: '2026-04-25 14:20', readRate: 100 },
   { id: 8, title: '异常大额订单提醒 — ¥3,500', content: '订单 ORD-202604290088 金额 ¥3,500.00 超过监控阈值，请关注核实', category: 'order', channels: ['site','sms'], targetType: 'merchant_admin', status: 'sent', sentAt: '2026-04-29 16:22', readRate: 92.0 },
   { id: 7, title: '端午节运营指南公告', content: `各位商家朋友：

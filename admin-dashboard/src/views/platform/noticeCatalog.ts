@@ -60,7 +60,7 @@ export const noticeCatalog: NoticeDefinition[] = [
     "id": "settlement-alert",
     "role": "平台",
     "title": "结算异常",
-    "trigger": "结算打款返回失败",
+    "trigger": "代理商分润或游戏供应商收益打款失败",
     "recipients": "平台结算人员",
     "template": "结算单 {单号} 打款失败，原因是{原因}。请核查后重试。",
     "values": {
@@ -78,32 +78,6 @@ export const noticeCatalog: NoticeDefinition[] = [
     "values": {
       "申请方": "星河工作室",
       "事项": "《星际探险》版本审核申请"
-    }
-  },
-  {
-    "id": "shop-withdraw",
-    "role": "商家",
-    "title": "提现结果",
-    "trigger": "提现申请收到最终处理结果",
-    "recipients": "该商家的提现申请人及授权财务人员",
-    "template": "提现单 {单号}（申请金额 {金额} 元）{处理结果}。",
-    "values": {
-      "单号": "TX121607",
-      "金额": "800.00",
-      "处理结果": "已打款"
-    }
-  },
-  {
-    "id": "shop-paid",
-    "role": "商家",
-    "title": "商家结算到账",
-    "trigger": "结算款确认到账",
-    "recipients": "对应商家的财务人员",
-    "template": "{周期}结算款已到账，实收 {金额} 元，结算单 {单号}。",
-    "values": {
-      "周期": "11月",
-      "金额": "8620.00",
-      "单号": "JS120801"
     }
   },
   {
@@ -422,18 +396,6 @@ export const noticeCatalog: NoticeDefinition[] = [
       "订单": "OD121605",
       "金额": "39.00",
       "结果": "已原路退回"
-    }
-  },
-  {
-    "id": "shop-bill",
-    "role": "商家",
-    "title": "结算单生成",
-    "trigger": "商家结算单可核对",
-    "recipients": "相关账户的授权财务人员",
-    "template": "{周期}结算单 {单号} 已生成，请核对明细。",
-    "values": {
-      "周期": "11月",
-      "单号": "JS120601"
     }
   },
   {

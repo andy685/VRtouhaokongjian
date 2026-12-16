@@ -162,7 +162,6 @@ interface NoticeItem {
 
 const noticeList = ref<NoticeItem[]>([
   { id: 1, title: '关于系统升级维护的通知', category: 'announcement', subType: 'maintain', targets: ['all'], pinned: true, author: '运维团队', createdAt: '2026-04-29', status: 'published', content: '计划于2026年5月2日02:00-06:00进行系统升级维护，期间部分功能将不可用，请提前做好准备。', reads: 3420 },
-  { id: 2, title: '新版结算规则上线说明', category: 'announcement', subType: 'normal', targets: ['merchant', 'agent'], pinned: false, author: '产品组', createdAt: '2026-04-25', status: 'published', content: '自2026年5月1日起，新的结算规则正式生效：T+7改为T+5，分润比例调整详见附件。', reads: 1890 },
   { id: 3, title: '紧急：支付通道临时故障排查中', category: 'announcement', subType: 'urgent', targets: ['merchant'], pinned: true, author: '技术支持', createdAt: '2026-04-23', status: 'published', content: '支付宝渠道出现偶发性支付失败，正在紧急排查修复，预计30分钟内恢复。', reads: 5670 },
   { id: 4, title: '五一假期活动安排公告', category: 'announcement', subType: 'normal', targets: ['all'], pinned: false, author: '运营组', createdAt: '2026-04-20', status: 'draft', content: '五一期间各门店活动安排及促销方案...', reads: 0 },
 ])

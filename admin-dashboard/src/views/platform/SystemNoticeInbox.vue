@@ -58,30 +58,6 @@ interface SysNotice {
 }
 
 const noticeList = ref<SysNotice[]>([
-  // ── 财务结算 ──
-  {
-    id: 1,
-    title: '4月份商家结算单已全部生成',
-    content: '系统已按 T+5 周期完成4月份商家结算单的批量生成。本次共生成结算单 1,286 笔，涉及商家 892 家，总金额 ¥8,234,560.00。当前状态：待审核打款。请登录「异常订单」页面核对异常后提交打款申请。',
-    time: '2026-04-29 02:00',
-    read: false,
-    type: 'financial',
-    severity: 'info',
-    sourceEvent: 'evt_settlement_create',
-    meta: { count: 1286, merchantCount: 892, totalAmount: 8234560 },
-    detailId: 'n-settlement-202604',
-  },
-  {
-    id: 7,
-    title: '3月份结算异常汇总 — 3笔需人工复核',
-    content: '3月份结算跑批完成后发现 3 笔异常订单需要人工介入：\n1. 深圳福田旗舰店 #ORD-2026032890 — 退款与扣款时间重叠\n2. 南山科技园店 #ORD-2026033012 — 金额 ¥-12.30 负数订单\n3. 广州天河店 #ORD-2026033156 — 渠道分润比例超出配置范围\n请前往结算管理页面处理。',
-    time: '2026-04-26 02:15',
-    read: true,
-    type: 'financial',
-    severity: 'warning',
-    detailId: 'n-settlement-err-mar',
-  },
-
   // ── 订单监控 ──
   {
     id: 2,
@@ -149,7 +125,7 @@ const noticeList = ref<SysNotice[]>([
   {
     id: 5,
     title: '【系统公告】五一假期运维安排已发布',
-    content: '五一假期（5月1日-5月5日）运维安排如下：\n\n• 5月2日 02:00-06:00 计划性系统升级维护\n• 假期期间客服热线：400-xxx-xxxx（09:00-18:00）\n• 紧急技术支持：值班手机 138****0001\n• 结算打款顺延至 5月6日\n\n请各运营人员提前做好相关工作安排。',
+    content: '五一假期（5月1日-5月5日）运维安排如下：\n\n• 5月2日 02:00-06:00 计划性系统升级维护\n• 假期期间客服热线：400-xxx-xxxx（09:00-18:00）\n• 紧急技术支持：值班手机 138****0001\n\n请各运营人员提前做好相关工作安排。',
     time: '2026-04-29 09:00',
     read: true,
     type: 'announcement',
@@ -159,7 +135,7 @@ const noticeList = ref<SysNotice[]>([
   {
     id: 6,
     title: '【版本更新】后台管理系统 v2.4.0 已上线',
-    content: '新版本更新内容：\n✅ 新增：异常订单模块\n✅ 新增：帮助中心 & 平台通知系统\n✅ 优化：结算规则从 T+7 调整为 T+5\n🐛 修复：设备在线状态显示延迟问题\n\n详细变更日志请查看公告管理页面。',
+    content: '新版本更新内容：\n✅ 新增：异常订单模块\n✅ 新增：帮助中心 & 平台通知系统\n🐛 修复：设备在线状态显示延迟问题\n\n详细变更日志请查看公告管理页面。',
     time: '2026-04-27 10:00',
     read: true,
     type: 'announcement',

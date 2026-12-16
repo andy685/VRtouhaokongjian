@@ -535,7 +535,6 @@ function handleUserAction(key: string) {
 // ========== 系统通知 ==========
 interface NoticeItem { id: number; title: string; time: string; read: boolean; type: 'warning' | 'error' | 'info' | 'success'; detailId: string }
 const noticeList = ref<NoticeItem[]>([
-  { id: 1, title: '【结算】4月份商家结算单已全部生成，共 1,286 笔，待审核打款', time: '10 分钟前', read: false, type: 'info', detailId: 'n-settlement-202604' },
   { id: 2, title: '【订单】今日大额订单 12 笔（¥9,760），较昨日 +25%', time: '30 分钟前', read: false, type: 'warning', detailId: 'n-order-large-today' },
   { id: 3, title: '【设备】深圳福田旗舰店 VR-03 已离线超 2 小时，请关注', time: '1 小时前', read: false, type: 'error', detailId: 'n-device-offline-vr03' },
   { id: 4, title: '【安全】检测到 3 次异常登录尝试（IP：103.24.*），已拦截', time: '2 小时前', read: true, type: 'error', detailId: 'n-login-anomaly-ip103' },
